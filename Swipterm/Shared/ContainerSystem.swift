@@ -694,11 +694,14 @@ final class ContainerSystem {
         await onWillBoot?(.macOS)
         guard self.generation == generation else { return }
         do {
-            let booted = try await ContainerPlatform.requireMacOS().boot(
-                volume: ContainerStore.rootURL(for: container.id, platform: .macOS),
-                hostname: container.metadata.name,
-                forwarding: portForwarding.forwarding(in: container.id)
-            )
+            let macOS = try ContainerPlatform.requireMacOS()
+            let volume = ContainerStore.rootURL(for: container.id, platform: .macOS)
+            var forwarding = try portForwarding.forwarding(in: container.id)
+            if let ssh = macOS.sshPort(in: volume).map({ ContainerPort(.tcp, $0) }), forwarding[ssh] == nil {
+                try portForwarding.setForwarding(true, for: ssh, in: container.id)
+                forwarding[ssh] = true
+            }
+            let booted = try await macOS.boot(volume: volume, hostname: container.metadata.name, forwarding: forwarding)
             let hostBoot = host.prepareBoot(of: self)
             do {
                 try await hostBoot.prepare(booted)

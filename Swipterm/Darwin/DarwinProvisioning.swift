@@ -5,6 +5,7 @@
 
     @MainActor
     extension DarwinSupport {
+        private nonisolated static let sshJobPath = "/Library/LaunchDaemons/com.openssh.sshd.plist"
         private static let homebrewReleaseURL = URL(string: "https://github.com/Homebrew/brew/releases/latest")!
 
         func provision(_ metadata: ContainerMetadata, for creation: ContainerCreation, console: ConsoleBuffer) async throws {
@@ -32,6 +33,16 @@
                 throw error
             }
             await Task.detached { container.shutdown() }.value
+        }
+
+        nonisolated func sshPort(in volume: URL) -> UInt16? {
+            guard let data = try? Data(contentsOf: volume.appendingPathComponent(Self.sshJobPath)),
+                  let job = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                  let sockets = job["Sockets"] as? [String: Any],
+                  let listeners = sockets["Listeners"] as? [String: Any],
+                  let port = listeners["SockServiceName"] as? String
+            else { return nil }
+            return UInt16(port)
         }
 
         private func installHomebrew(
@@ -125,7 +136,7 @@
                 "StandardErrorPath": "/dev/null",
             ]
             try await fileSystem.writeFile(
-                "/Library/LaunchDaemons/com.openssh.sshd.plist",
+                Self.sshJobPath,
                 contents: PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
             )
         }

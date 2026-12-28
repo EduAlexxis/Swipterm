@@ -83,6 +83,7 @@ nonisolated protocol MacOSSupport: Sendable {
     func importVolume(from archive: URL, to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws
     func exportVolume(at url: URL, to archive: URL, metadata: Data, progress: @escaping @Sendable (Double) -> Void) async throws
     func volumeSize(at url: URL) throws -> Int64
+    func sshPort(in volume: URL) -> UInt16?
     func boot(volume: URL, hostname: String, forwarding: [ContainerPort: Bool]) async throws -> any MacOSContainerRuntime
     @MainActor
     func provision(_ metadata: ContainerMetadata, for creation: ContainerCreation, console: ConsoleBuffer) async throws
