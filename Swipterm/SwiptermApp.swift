@@ -46,6 +46,7 @@ struct SwiptermApp: App {
                 #if DEBUG || SIDELOAD
                     .environment(services.jit)
                     .environment(services.certificates)
+                    .environment(services.xcode)
                 #endif
             }
         }

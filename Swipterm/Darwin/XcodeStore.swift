@@ -148,6 +148,20 @@
             return XcodeDeveloperPortal(container: container, user: user, account: account)
         }
 
+        /// Puts `script` in place of `devicectl` in each installed Xcode, keeping the original next to it.
+        func installDeviceControl(_ script: String) async throws {
+            let installed = try await refresh()
+            let container = try requireContainer()
+            for xcode in installed {
+                let path = "\(xcode.path)/Contents/Developer/usr/bin/devicectl"
+                guard let current = try await container.fileSystem.contentsIfPresent(at: path) else { continue }
+                if !String(decoding: current, as: UTF8.self).contains("# swipterm-device-control") {
+                    try await container.fileSystem.writeFile("\(path).xcode", contents: current, permissions: 0o755)
+                }
+                try await container.fileSystem.writeFile(path, contents: Data(script.utf8), permissions: 0o755)
+            }
+        }
+
         func virtualMac() async throws -> DarwinVirtualMac {
             let (container, user) = try accountContext()
             return try await container.runtime.virtualMac(of: user)

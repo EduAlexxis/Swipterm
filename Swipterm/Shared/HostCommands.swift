@@ -88,6 +88,7 @@ nonisolated struct HostCommands: Sendable {
         #if DEBUG || SIDELOAD
             list.append(Command(name: "select", arguments: selectArguments, description: "Select system tools", platform: .macOS, help: selectUsage))
             list.append(Command(name: "xcode", arguments: xcodeArguments, description: xcodeDescription, platform: .macOS, help: xcodeUsage))
+            list.append(Command(name: "device", arguments: deviceArguments, description: deviceDescription, platform: .macOS, help: deviceUsage))
             list.append(Command(name: "jit", arguments: "[status|on|off]", description: "Manage JIT compilation", platform: ContainerPlatform.macOS.supportsJIT ? nil : .linux, help: jitUsage))
             if HostExecution.isAvailable {
                 list.append(Command(name: "host", arguments: "[options] [<command> [arg...]]", description: "Run a command or shell on the host", caller: .guest, help: hostUsage))
@@ -214,6 +215,11 @@ nonisolated struct HostCommands: Sendable {
                 }
             }
         #endif
+        #if (DEBUG || SIDELOAD) && !targetEnvironment(simulator)
+            if platform == .macOS {
+                await DeviceSetup.installCommands(on: fileSystem)
+            }
+        #endif
         try await HostFetchCommand.register(on: runtime, store: store)
         try await ShellCompletion.install(on: runtime.fileSystem, platform: platform)
     }
@@ -258,6 +264,8 @@ nonisolated struct HostCommands: Sendable {
                 return try await handleCaffeinate(invocation, arguments: rest)
         #endif
         #if DEBUG || SIDELOAD
+            case "device":
+                return try await handleDevice(invocation, arguments: rest)
             case "jit":
                 return try await handleJIT(invocation, arguments: rest)
             case "host":
@@ -538,6 +546,10 @@ nonisolated struct HostCommands: Sendable {
 
             case "host":
                 return hostCompletionCandidates(for: Array(words.dropFirst()))
+
+            case "device":
+                guard words.count == 2 else { return [] }
+                return Self.deviceCommands.map { ($0.name, $0.description) }.filter { $0.0.hasPrefix(current) }
         #endif
 
         #if DEBUG || SIDELOAD

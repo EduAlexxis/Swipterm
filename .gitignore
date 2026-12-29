@@ -2,4 +2,6 @@
 /screenshots/
 xcuserdata/
 .DS_Store
+/ThirdParty/idevice/libidevice_ffi.a
 /ThirdParty/SwiptermKit/libdarwin_runner.dylib
+/ThirdParty/idevice/idevice.h

@@ -28,6 +28,9 @@
 - (BOOL)isLegacyType;
 - (instancetype)initWithType:(NSObject *)type isManaged:(BOOL)managed;
 + (instancetype)defaultPortal;
++ (instancetype)platformForIdentifier:(NSString *)identifier;
++ (NSArray *)registeredDevicesForSession:(NSObject *)session team:(NSObject *)team error:(NSError **)error;
++ (BOOL)registerDevice:(NSObject *)device session:(NSObject *)session team:(NSObject *)team error:(NSError **)error;
 - (NSArray *)portalCertificatesWithSession:(NSObject *)session team:(NSObject *)team type:(NSObject *)type
               memberSpecificCertificates:(NSArray **)specific error:(NSError **)error;
 - (NSObject *)createAndInstallCertificateWithSession:(NSObject *)session team:(NSObject *)team type:(NSObject *)type error:(NSError **)error;
@@ -294,6 +297,33 @@ static NSDictionary *downloadManualProfiles(NSObject *session, NSObject *team) {
     return @{};
 }
 
+// What DeveloperAPIDevice reads of a device to register, the DVTPortalDevice protocol.
+@interface SwiptermPortalDevice : NSObject
+@property (copy) NSString *identifier;
+@property (copy) NSString *name;
+@property (strong) NSObject *platform;
+@end
+@implementation SwiptermPortalDevice
+@end
+
+// A profile only installs on the devices it lists, and Xcode registers none it can't see as a run destination.
+static NSDictionary *registerDevice(NSObject *session, NSObject *team, NSString *identifier, NSString *name) {
+    Class devices = xcodeClass(@"DVTPortal.DeveloperAPIDevice");
+    NSError *error = nil;
+    NSArray *registered = [devices registeredDevicesForSession:session team:team error:&error];
+    if (!registered) failWithError(@"List registered devices", error);
+    for (NSObject *device in registered) {
+        if ([[device identifier] caseInsensitiveCompare:identifier] == NSOrderedSame) return @{@"added": @NO};
+    }
+    SwiptermPortalDevice *device = [SwiptermPortalDevice new];
+    device.identifier = identifier;
+    device.name = name;
+    device.platform = [xcodeClass(@"DVTPlatform") platformForIdentifier:@"com.apple.platform.iphoneos"];
+    if (!device.platform) fail(@"Xcode has no iOS platform.");
+    if (![devices registerDevice:device session:session team:team error:&error]) failWithError(@"Register device", error);
+    return @{@"added": @YES};
+}
+
 static id run(NSArray<NSString *> *args) {
     NSString *command = args[1];
     NSObject *account = developerAccount(args[2]);
@@ -306,6 +336,7 @@ static id run(NSArray<NSString *> *args) {
     for (NSObject *team in teams) {
         if (![team.teamID isEqual:args[3]]) continue;
         if ([command isEqual:@"download"]) return downloadManualProfiles(session, team);
+        if ([command isEqual:@"register"]) return registerDevice(session, team, args[4], args[5]);
         return manageCertificates(session, team, args);
     }
     fail(@"This team is no longer available.");
@@ -315,7 +346,7 @@ int main(void) {
     @autoreleasepool {
         NSProcessInfo *process = NSProcessInfo.processInfo;
         NSArray<NSString *> *args = process.arguments;
-        NSDictionary *lengths = @{@"teams": @3, @"certificates": @4, @"download": @4, @"create": @5, @"revoke": @6};
+        NSDictionary *lengths = @{@"teams": @3, @"certificates": @4, @"download": @4, @"create": @5, @"revoke": @6, @"register": @6};
         if (args.count < 3 || args.count != [lengths[args[1]] unsignedIntegerValue]) {
             fail(@"Invalid Xcode account command.");
         }

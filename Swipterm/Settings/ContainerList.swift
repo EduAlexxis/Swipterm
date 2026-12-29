@@ -87,7 +87,7 @@ struct ContainerCreationLabel: View {
     }
 }
 
-private struct ContainerBadge<Foreground: ShapeStyle, Background: ShapeStyle>: View {
+struct ContainerBadge<Foreground: ShapeStyle, Background: ShapeStyle>: View {
     let title: LocalizedStringKey
     let foreground: Foreground
     let background: Background

@@ -68,6 +68,13 @@
             let _: Done = try await run("download", [team.id])
         }
 
+        /// Adds a device to the team, so that its provisioning profiles include it. Returns false if it was there already.
+        func register(deviceID: String, name: String, for team: XcodeTeam) async throws -> Bool {
+            struct Registration: Decodable { let added: Bool }
+            let registration: Registration = try await run("register", [team.id, deviceID, name])
+            return registration.added
+        }
+
         @concurrent
         private func run<Response: Decodable & Sendable>(_ command: String, _ arguments: [String]) async throws -> Response {
             let runtime = container.runtime
