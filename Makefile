@@ -27,6 +27,14 @@ xcode_build:
 else
 .NOTPARALLEL:
 
+# A library that Git does not carry. Device builds put it into DarwinWorker.
+RUNNER_LIB := ThirdParty/SwiptermKit/libdarwin_runner.dylib
+
+$(RUNNER_LIB): ThirdParty/SwiptermKit/build.sh ThirdParty/SwiptermKit/runner.patch
+	sh $<
+
+build_ios build_ios_ipa build_ios_jailbreak archive_ios archive_sideload archive_jailbreak archive_ios_ipa: $(RUNNER_LIB)
+
 build_ios:
 	xcodebuild build -allowProvisioningUpdates -skipMacroValidation -derivedDataPath build/DerivedData $(DEBUG_SETTINGS) $(XCODEBUILD_FLAGS) -scheme Swipterm -configuration Debug -destination 'generic/platform=iOS' $(XCODEBUILD_SUMMARY)
 

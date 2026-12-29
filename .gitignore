@@ -2,3 +2,4 @@
 /screenshots/
 xcuserdata/
 .DS_Store
+/ThirdParty/SwiptermKit/libdarwin_runner.dylib
