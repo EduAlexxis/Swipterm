@@ -14,6 +14,7 @@
 - **Optional automatic JIT**: Sideloaded builds can enable native ARM64 JIT through [SwipDebug](https://github.com/swipt-automation/SwipDebug#installation).
 - **Native Ghostty terminal**: Built on `libghostty` with native iOS host integration.
 - **Host access**: Mounts host directories and attaches USB devices over USB/IP.
+- **Build on the device**: Sideloaded builds can build apps with Xcode and [install them on the same device](docs/on-device.md), without a Mac.
 
 ## Installation
 
